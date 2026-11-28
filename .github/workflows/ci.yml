@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+
+      # compose.yaml and the e2e tests read .env. The placeholder values are
+      # enough for a database that lives only as long as this job.
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
+
+      - name: Run the checks
+        run: pnpm check
