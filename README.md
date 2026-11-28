@@ -1,5 +1,7 @@
 # BrightSmile
 
+[![CI](https://github.com/IsraaY21/brightsmile/actions/workflows/ci.yml/badge.svg)](https://github.com/IsraaY21/brightsmile/actions/workflows/ci.yml)
+
 BrightSmile is an appointment booking system for a dental clinic. A patient picks a service, a doctor and a free time, and books it. The clinic's staff see the day's appointments, and the same time can never be booked twice.
 
 Stack: NestJS, Next.js, React Native, PostgreSQL, Redis and Docker.
@@ -68,3 +70,13 @@ pnpm --filter api test:e2e
 ```
 
 The e2e tests need the running database. They use a database of their own, `brightsmile_test`, on the same server. The first run creates it, and every run applies the migrations to it. The development data is not touched.
+
+## Run all checks
+
+```bash
+pnpm check
+```
+
+This runs the linter, the type check, the unit tests and the e2e tests, in this order, and stops at the first failure. It needs the running database.
+
+GitHub Actions runs the same command on every pull request and on every push to `main`, against a PostgreSQL started from `compose.yaml`. The workflow is `.github/workflows/ci.yml`.
