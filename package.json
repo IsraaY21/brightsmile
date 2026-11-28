@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "Appointment booking for a dental clinic.",
+  "scripts": {
+    "check": "pnpm -r run lint && pnpm -r run typecheck && pnpm -r run test && pnpm -r run test:e2e"
+  },
   "packageManager": "pnpm@12.4.1",
   "engines": {
     "node": ">=24"
