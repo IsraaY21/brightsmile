@@ -3,6 +3,8 @@ node_modules/
 
 # build and test output
 dist/
+.next/
+next-env.d.ts
 coverage/
 *.tsbuildinfo
 
