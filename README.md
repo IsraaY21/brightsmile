@@ -60,7 +60,32 @@ curl http://localhost:3000/health
 curl http://localhost:3000/api/v1/services
 ```
 
-The first answer is `{"status":"ok"}`. The second is the list of active services as JSON, sorted by name.
+The first answer is `{"status":"ok"}`. The second is the first page of the active services, sorted by name. The rows are in `data`, and `meta` holds `page`, `pageSize` and `total`, the number of rows on all pages.
+
+A list takes `page` (from 1) and `pageSize` (1 to 100, default 20) in the query:
+
+```bash
+curl "http://localhost:3000/api/v1/services?page=2&pageSize=2"
+```
+
+### Errors
+
+Every error under `/api` is JSON in one shape:
+
+```json
+{
+  "statusCode": 400,
+  "errorCode": "VALIDATION_FAILED",
+  "message": "Request validation failed",
+  "details": [
+    { "path": "pageSize", "message": "Too big: expected number to be <=100" }
+  ]
+}
+```
+
+`errorCode` is the name a client tests. `message` is for people and may change. `details` is only there when the request failed validation, with one entry per problem.
+
+An error without a code of its own takes the name of its status, such as `NOT_FOUND`. An unexpected failure answers 500 with `INTERNAL_SERVER_ERROR`, and the reason is only in the log of the API.
 
 ## Run the web app
 
