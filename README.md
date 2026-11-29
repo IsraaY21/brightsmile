@@ -62,11 +62,24 @@ curl http://localhost:3000/api/v1/services
 
 The first answer is `{"status":"ok"}`. The second is the list of active services as JSON, sorted by name.
 
+## Run the web app
+
+The web app is a Next.js app in `apps/web`. Start it in a second terminal, next to the running API:
+
+```bash
+pnpm --filter web dev
+```
+
+Open `http://localhost:3001`. The page lists the services.
+
+The browser never calls the API on port 3000 itself. It asks the web app for `/api/...`, and Next.js forwards the request to the API, so the page and the API share one origin. The address of the API comes from the `API_URL` environment variable and defaults to `http://localhost:3000`.
+
 ## Run the tests
 
 ```bash
 pnpm --filter api test
 pnpm --filter api test:e2e
+pnpm --filter web test
 ```
 
 The e2e tests need the running database. They use a database of their own, `brightsmile_test`, on the same server. The first run creates it, and every run applies the migrations to it. The development data is not touched.
@@ -77,6 +90,13 @@ The e2e tests need the running database. They use a database of their own, `brig
 pnpm check
 ```
 
-This runs the linter, the type check, the unit tests and the e2e tests, in this order, and stops at the first failure. It needs the running database.
+This runs the `check` script of both apps side by side. For the API it runs the linter, the type check, the unit tests and the e2e tests. For the web app it runs the linter, the type check, the unit tests and a production build. Each app stops at its first failure. The API part needs the running database.
 
-GitHub Actions runs the same command on every pull request and on every push to `main`, against a PostgreSQL started from `compose.yaml`. The workflow is `.github/workflows/ci.yml`.
+To check one app:
+
+```bash
+pnpm --filter api check
+pnpm --filter web check
+```
+
+GitHub Actions runs both on every pull request and on every push to `main`, as the jobs `api` and `web`. The `api` job starts PostgreSQL from `compose.yaml`, and the `web` job needs no database. The workflow is `.github/workflows/ci.yml`.
