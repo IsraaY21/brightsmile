@@ -1,8 +1,18 @@
-import { INestApplication, VersioningType } from '@nestjs/common';
+import {
+  INestApplication,
+  StandardSchemaValidationPipe,
+  VersioningType,
+} from '@nestjs/common';
+import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
+import { validationFailed } from './common/errors/validation-failed.exception.js';
 
 // Used by main.ts and by the e2e tests, so the tests call the same URLs as
 // a real client.
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix('api', { exclude: ['health'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  app.useGlobalPipes(
+    new StandardSchemaValidationPipe({ exceptionFactory: validationFailed }),
+  );
+  app.useGlobalFilters(new AllExceptionsFilter());
 }
