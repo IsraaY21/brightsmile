@@ -11,6 +11,10 @@ type Service = {
   priceCents: number;
 };
 
+type ServicePage = {
+  data: Service[];
+};
+
 export function ServiceList() {
   const [services, setServices] = useState<Service[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -26,7 +30,8 @@ export function ServiceList() {
         if (!response.ok) {
           throw new Error(`The API answered ${response.status}`);
         }
-        setServices((await response.json()) as Service[]);
+        const page = (await response.json()) as ServicePage;
+        setServices(page.data);
       } catch {
         // An aborted request belongs to a component that is gone.
         if (!controller.signal.aborted) {
