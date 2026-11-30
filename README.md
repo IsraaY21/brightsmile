@@ -47,7 +47,7 @@ Stop the database with `docker compose stop`. The data stays.
 
 ## Run the API
 
-The API reads `DATABASE_URL` from `.env`, and every route except `/health` needs the running database.
+The API reads its settings from `.env` (see [Settings](#settings)), and every route except `/health` needs the running database.
 
 ```bash
 pnpm --filter api start:dev
@@ -68,6 +68,29 @@ A list takes `page` (from 1) and `pageSize` (1 to 100, default 20) in the query:
 curl "http://localhost:3000/api/v1/services?page=2&pageSize=2"
 ```
 
+### Settings
+
+The settings are environment variables. The start scripts load them from `.env`.
+
+- `DATABASE_URL`, required: the address of the PostgreSQL database, starting with `postgresql://`.
+- `PORT`, default `3000`: the port the API listens on.
+- `LOG_LEVEL`, default `log`: `fatal`, `error`, `warn`, `log`, `debug` or `verbose`. The API writes this level and every more serious one.
+- `NODE_ENV`, default `development`: `development`, `test` or `production`. In production every log line is one JSON object.
+
+The API checks them before it starts, against the schema in `apps/api/src/config/env.ts`. With a missing or wrong value it does not start, and the message names every variable that failed.
+
+### Request ids and logs
+
+Every answer has an `X-Request-Id` header. A client can send its own id in the same header of the request: 1 to 64 letters, digits, `-` or `_`. Without one, or with one that does not fit, the API makes a new id.
+
+The id is in every log line written while the request is handled, and in the body of an error. To follow one request, search the log for its id:
+
+```text
+LOG [HTTP] GET /api/v1/services 200 28ms { requestId: 'fc191f6a-cba2-40f5-b4b8-5ddcc6c7c2a8' }
+```
+
+Every answer also carries the security headers of NestJS (`app.useSecurityHeaders()`), such as `Content-Security-Policy` and `X-Content-Type-Options`.
+
 ### Errors
 
 Every error under `/api` is JSON in one shape:
@@ -79,11 +102,12 @@ Every error under `/api` is JSON in one shape:
   "message": "Request validation failed",
   "details": [
     { "path": "pageSize", "message": "Too big: expected number to be <=100" }
-  ]
+  ],
+  "requestId": "fc191f6a-cba2-40f5-b4b8-5ddcc6c7c2a8"
 }
 ```
 
-`errorCode` is the name a client tests. `message` is for people and may change. `details` is only there when the request failed validation, with one entry per problem.
+`errorCode` is the name a client tests. `message` is for people and may change. `details` is only there when the request failed validation, with one entry per problem. `requestId` is the id from the `X-Request-Id` header of the answer.
 
 An error without a code of its own takes the name of its status, such as `NOT_FOUND`. An unexpected failure answers 500 with `INTERNAL_SERVER_ERROR`, and the reason is only in the log of the API.
 
