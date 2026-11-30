@@ -1,15 +1,28 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
-import {
-  type ErrorDetail,
-  ValidationFailedException,
-} from './validation-failed.exception.js';
+import { z } from 'zod';
+import { ValidationFailedException } from './validation-failed.exception.js';
 
-export interface ErrorBody {
-  statusCode: number;
-  errorCode: string;
-  message: string;
-  details?: ErrorDetail[];
-}
+export const errorDetailSchema = z
+  .object({
+    path: z.string(),
+    message: z.string(),
+  })
+  .meta({ id: 'ErrorDetail' });
+
+export const errorResponseSchema = z
+  .object({
+    statusCode: z.int(),
+    errorCode: z.string(),
+    message: z.string(),
+    details: z.array(errorDetailSchema).optional(),
+    requestId: z.string(),
+  })
+  .meta({ id: 'ErrorResponse' });
+
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+
+// The filter adds the request id when it sends the answer.
+export type ErrorBody = Omit<ErrorResponse, 'requestId'>;
 
 export function toErrorBody(exception: unknown): ErrorBody {
   // A 500 means our own code failed. Its message may name tables or files,

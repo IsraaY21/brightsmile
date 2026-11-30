@@ -62,7 +62,7 @@ curl http://localhost:3000/api/v1/services
 
 The first answer is `{"status":"ok"}`. The second is the first page of the active services, sorted by name. The rows are in `data`, and `meta` holds `page`, `pageSize` and `total`, the number of rows on all pages.
 
-A list takes `page` (from 1) and `pageSize` (1 to 100, default 20) in the query:
+A list takes `page` (1 to 10 000, default 1) and `pageSize` (1 to 100, default 20) in the query, and answers 400 for any other key:
 
 ```bash
 curl "http://localhost:3000/api/v1/services?page=2&pageSize=2"
@@ -75,7 +75,7 @@ The settings are environment variables. The start scripts load them from `.env`.
 - `DATABASE_URL`, required: the address of the PostgreSQL database, starting with `postgresql://`.
 - `PORT`, default `3000`: the port the API listens on.
 - `LOG_LEVEL`, default `log`: `fatal`, `error`, `warn`, `log`, `debug` or `verbose`. The API writes this level and every more serious one.
-- `NODE_ENV`, default `development`: `development`, `test` or `production`. In production every log line is one JSON object.
+- `NODE_ENV`, default `development`: `development`, `test` or `production`. In production every log line is one JSON object, and the API docs are not served.
 
 The API checks them before it starts, against the schema in `apps/api/src/config/env.ts`. With a missing or wrong value it does not start, and the message names every variable that failed.
 
@@ -111,6 +111,22 @@ Every error under `/api` is JSON in one shape:
 
 An error without a code of its own takes the name of its status, such as `NOT_FOUND`. An unexpected failure answers 500 with `INTERNAL_SERVER_ERROR`, and the reason is only in the log of the API.
 
+### API docs
+
+Outside production the API serves its own documentation:
+
+- `http://localhost:3000/docs` is a Swagger UI page that lists every endpoint and can call it.
+- `http://localhost:3000/docs-json` is the same description as an OpenAPI document.
+
+The description is built from the zod schemas and the decorators on the controllers. A copy is committed as `apps/api/openapi.json`, and an e2e test fails while that file does not match the code. After a change to an endpoint, write both generated files again:
+
+```bash
+pnpm --filter api openapi:export
+pnpm --filter @brightsmile/api-client generate
+```
+
+The first command writes `apps/api/openapi.json`. The second turns it into the types of [the API client](#the-api-client).
+
 ## Run the web app
 
 The web app is a Next.js app in `apps/web`. Start it in a second terminal, next to the running API:
@@ -122,6 +138,21 @@ pnpm --filter web dev
 Open `http://localhost:3001`. The page lists the services.
 
 The browser never calls the API on port 3000 itself. It asks the web app for `/api/...`, and Next.js forwards the request to the API, so the page and the API share one origin. The address of the API comes from the `API_URL` environment variable and defaults to `http://localhost:3000`.
+
+## The API client
+
+`packages/api-client` is the workspace package `@brightsmile/api-client`. It holds the types generated from `apps/api/openapi.json` (`src/schema.d.ts`, never edited by hand) and a small client built on `openapi-fetch`:
+
+```ts
+import { createApiClient } from '@brightsmile/api-client';
+
+const api = createApiClient();
+const { data, error } = await api.GET('/api/v1/services', {
+  params: { query: { page: 2 } },
+});
+```
+
+TypeScript checks the path, the query and the answer against the description of the API, so a call to an endpoint that does not exist does not compile. The web app creates its client in `apps/web/src/lib/api.ts`.
 
 ## Run the tests
 
@@ -139,13 +170,14 @@ The e2e tests need the running database. They use a database of their own, `brig
 pnpm check
 ```
 
-This runs the `check` script of both apps side by side. For the API it runs the linter, the type check, the unit tests and the e2e tests. For the web app it runs the linter, the type check, the unit tests and a production build. Each app stops at its first failure. The API part needs the running database.
+This runs the `check` script of every project side by side. For the API it runs the linter, the type check, the unit tests and the e2e tests. For the web app it runs the linter, the type check, the unit tests and a production build. For the API client it checks that the generated types match `apps/api/openapi.json`, and runs the type check. Each project stops at its first failure. The API part needs the running database.
 
-To check one app:
+To check one project:
 
 ```bash
 pnpm --filter api check
 pnpm --filter web check
+pnpm --filter @brightsmile/api-client check
 ```
 
-GitHub Actions runs both on every pull request and on every push to `main`, as the jobs `api` and `web`. The `api` job starts PostgreSQL from `compose.yaml`, and the `web` job needs no database. The workflow is `.github/workflows/ci.yml`.
+GitHub Actions runs all three on every pull request and on every push to `main`, as the jobs `api`, `web` and `api-client`. The `api` job starts PostgreSQL from `compose.yaml`, and the other two need no database. The workflow is `.github/workflows/ci.yml`.

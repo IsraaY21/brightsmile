@@ -3,4 +3,10 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  "@scarf/scarf": false
   esbuild: false
+
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript 7 asks for TypeScript 5 and works with 6.
+    "openapi-typescript>typescript": "6"
