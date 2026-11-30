@@ -55,3 +55,23 @@ jobs:
 
       - name: Run the checks
         run: pnpm --filter web check
+
+  # Fails when the generated types do not match apps/api/openapi.json.
+  api-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Run the checks
+        run: pnpm --filter @brightsmile/api-client check
