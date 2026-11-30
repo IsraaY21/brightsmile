@@ -5,6 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { currentRequestId } from '../request-context/request-context.js';
 import { toErrorBody } from './error-response.js';
 
 @Catch()
@@ -20,6 +21,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       .switchToHttp()
       .getResponse<Response>()
       .status(body.statusCode)
-      .json(body);
+      .json({ ...body, requestId: currentRequestId() });
   }
 }
