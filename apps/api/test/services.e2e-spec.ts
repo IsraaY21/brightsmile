@@ -125,6 +125,7 @@ describe('GET /api/v1/services (e2e)', () => {
       errorCode: 'VALIDATION_FAILED',
       message: 'Request validation failed',
       details: [{ path, message: expect.any(String) }],
+      requestId: expect.any(String),
     });
   });
 });

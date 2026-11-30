@@ -4,10 +4,16 @@ import { migrateDatabase } from '../src/db/migrate.js';
 
 export default async function setup(project: TestProject): Promise<void> {
   const databaseUrl = project.config.env.DATABASE_URL;
-  if (!databaseUrl?.endsWith('_test')) {
-    throw new Error('The e2e tests need a DATABASE_URL that ends in _test.');
+  if (!databaseUrl) {
+    throw new Error('The e2e tests need a DATABASE_URL.');
   }
+  // The name is read from the path, so options after a ? do not hide it.
   const name = new URL(databaseUrl).pathname.slice(1);
+  if (!name.endsWith('_test')) {
+    throw new Error(
+      'The e2e tests need a database with a name that ends in _test.',
+    );
+  }
 
   // CREATE DATABASE has to run from another database. "postgres" exists on
   // every server.
