@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AppLogger } from './common/logging/app-logger.js';
 import { envSchema } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { ServicesModule } from './services/services.module.js';
@@ -16,5 +17,6 @@ import { ServicesModule } from './services/services.module.js';
     HealthModule,
     ServicesModule,
   ],
+  providers: [AppLogger],
 })
 export class AppModule {}
