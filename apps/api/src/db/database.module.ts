@@ -1,6 +1,8 @@
 import { Inject, Module, OnApplicationShutdown } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import type { Env } from '../config/env.js';
 
 export const DATABASE = Symbol('DATABASE');
 
@@ -10,13 +12,11 @@ export type Database = NodePgDatabase & { $client: Pool };
   providers: [
     {
       provide: DATABASE,
-      useFactory: (): Database => {
-        const databaseUrl = process.env.DATABASE_URL;
-        if (!databaseUrl) {
-          throw new Error('DATABASE_URL is not set. Look at .env.example.');
-        }
-
-        const pool = new Pool({ connectionString: databaseUrl });
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>): Database => {
+        const pool = new Pool({
+          connectionString: config.get('DATABASE_URL', { infer: true }),
+        });
         return drizzle({ client: pool });
       },
     },
