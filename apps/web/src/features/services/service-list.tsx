@@ -1,19 +1,9 @@
 'use client';
 
+import type { Service } from '@brightsmile/api-client';
 import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 import { formatPrice } from './format-price';
-
-type Service = {
-  id: string;
-  name: string;
-  description: string;
-  durationMinutes: number;
-  priceCents: number;
-};
-
-type ServicePage = {
-  data: Service[];
-};
 
 export function ServiceList() {
   const [services, setServices] = useState<Service[] | null>(null);
@@ -24,13 +14,12 @@ export function ServiceList() {
 
     async function load() {
       try {
-        const response = await fetch('/api/v1/services', {
+        const { data: page, response } = await api.GET('/api/v1/services', {
           signal: controller.signal,
         });
-        if (!response.ok) {
+        if (!page) {
           throw new Error(`The API answered ${response.status}`);
         }
-        const page = (await response.json()) as ServicePage;
         setServices(page.data);
       } catch {
         // An aborted request belongs to a component that is gone.

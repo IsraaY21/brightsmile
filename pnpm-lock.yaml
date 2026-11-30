@@ -253,6 +253,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@brightsmile/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       next:
         specifier: 16.4.6
         version: 16.4.6(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
