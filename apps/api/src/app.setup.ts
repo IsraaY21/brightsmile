@@ -3,10 +3,13 @@ import {
   StandardSchemaValidationPipe,
   VersioningType,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { validationFailed } from './common/errors/validation-failed.exception.js';
 import { accessLogMiddleware } from './common/logging/access-log.middleware.js';
 import { requestIdMiddleware } from './common/request-context/request-id.middleware.js';
+import type { Env } from './config/env.js';
+import { setupDocs } from './openapi.js';
 
 // Used by main.ts and by the e2e tests, so the tests call the same URLs as
 // a real client.
@@ -22,4 +25,10 @@ export function configureApp(app: INestApplication): void {
     new StandardSchemaValidationPipe({ exceptionFactory: validationFailed }),
   );
   app.useGlobalFilters(new AllExceptionsFilter());
+
+  // The docs page has no sign-in, so production does not serve it.
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  if (config.get('NODE_ENV', { infer: true }) !== 'production') {
+    setupDocs(app);
+  }
 }
