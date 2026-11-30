@@ -30,6 +30,7 @@ describe('Error responses (e2e)', () => {
       statusCode: 404,
       errorCode: 'NOT_FOUND',
       message: 'Cannot GET /api/v1/nope',
+      requestId: expect.any(String),
     });
   });
 
@@ -44,6 +45,7 @@ describe('Error responses (e2e)', () => {
       statusCode: 400,
       errorCode: 'BAD_REQUEST',
       message: expect.any(String),
+      requestId: expect.any(String),
     });
   });
 });
