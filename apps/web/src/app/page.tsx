@@ -2,10 +2,9 @@ import { ServiceList } from '@/features/services/service-list';
 
 export default function HomePage() {
   return (
-    <main>
-      <h1>BrightSmile</h1>
-      <h2>Our services</h2>
+    <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-9">
+      <h1 className="text-4xl font-extrabold tracking-tight">BrightSmile</h1>
       <ServiceList />
-    </main>
+    </div>
   );
 }
