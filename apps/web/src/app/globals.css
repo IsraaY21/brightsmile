@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+@import 'shadcn/tailwind.css';
+
+/* The site has a light theme only. Without this line the dark: classes inside
+   the shadcn components would follow the colour scheme of the visitor's
+   system. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #0b2545;
+  --card: #ffffff;
+  --card-foreground: #0b2545;
+  --popover: #ffffff;
+  --popover-foreground: #0b2545;
+  --primary: #0e63e6;
+  --primary-foreground: #ffffff;
+  --primary-hover: #0a4fba;
+  --secondary: #eaf2fe;
+  --secondary-foreground: #0e63e6;
+  --muted: #f4f8fe;
+  --muted-foreground: #3d5573;
+  --accent: #eaf2fe;
+  --accent-foreground: #0e63e6;
+  --destructive: #b91c1c;
+  --border: #dce8f8;
+  --input: #cddcf2;
+  --ring: #0e63e6;
+  --ink: #0b2545;
+  --ink-muted: #9db4d3;
+  --ink-accent: #8fbcf9;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-accent: var(--ink-accent);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-float: 0 8px 24px rgb(11 37 69 / 0.12);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1,
+  h2,
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Tailwind 4 gives a button the default cursor. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
