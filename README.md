@@ -135,9 +135,24 @@ The web app is a Next.js app in `apps/web`. Start it in a second terminal, next 
 pnpm --filter web dev
 ```
 
-Open `http://localhost:3001`. The page lists the services.
+Open `http://localhost:3001`. The landing page shows the first three services, and `http://localhost:3001/services` lists them all. While the list loads, the page shows placeholder cards. With no services it says so, and when the API does not answer it shows a message with a "Try again" button.
 
 The browser never calls the API on port 3000 itself. It asks the web app for `/api/...`, and Next.js forwards the request to the API, so the page and the API share one origin. The address of the API comes from the `API_URL` environment variable and defaults to `http://localhost:3000`.
+
+### Styles and components
+
+The web app is styled with Tailwind CSS 4, which needs no config file. The design tokens (colours, fonts, corner radii and one shadow) are in `apps/web/src/app/globals.css`: `:root` holds the values, and `@theme inline` turns each one into Tailwind classes such as `bg-primary` or `text-muted-foreground`. A component uses these classes and never a colour value of its own. The site has a light theme only.
+
+The fonts are Plus Jakarta Sans and Instrument Serif. `next/font` downloads them when the app is built and serves them from the app itself, so the browser asks no other server for them.
+
+`apps/web/src/components/ui` holds components from [shadcn/ui](https://ui.shadcn.com). They are source files of this project: restyled for the tokens and formatted with Prettier. To add one:
+
+```bash
+pnpm --filter web exec shadcn add dialog
+pnpm --filter web exec prettier --write src/components/ui
+```
+
+The first command reads `apps/web/components.json` and writes `src/components/ui/dialog.tsx`. It asks before it replaces a file that is already there, because that would undo the restyling.
 
 ## The API client
 
