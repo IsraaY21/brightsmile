@@ -4,6 +4,9 @@ import {
   VersioningType,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { toNodeHandler } from 'better-auth/node';
+import { AUTH } from './auth/auth.module.js';
+import { type Auth, AUTH_BASE_PATH } from './auth/auth.js';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { validationFailed } from './common/errors/validation-failed.exception.js';
 import { accessLogMiddleware } from './common/logging/access-log.middleware.js';
@@ -19,6 +22,9 @@ export function configureApp(app: INestApplication): void {
   // that can fail runs inside the context of the request.
   app.use(requestIdMiddleware);
   app.use(accessLogMiddleware);
+  // Better Auth reads the request body itself, so its handler is registered
+  // ahead of the body parser. It answers every request under its base path.
+  app.use(AUTH_BASE_PATH, toNodeHandler(app.get<Auth>(AUTH)));
   app.setGlobalPrefix('api', { exclude: ['health'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   app.useGlobalPipes(
