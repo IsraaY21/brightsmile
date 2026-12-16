@@ -27,6 +27,12 @@ cp .env.example .env
 
 Set a password in `.env`, in both `POSTGRES_PASSWORD` and `DATABASE_URL`. Use letters, digits and `-` only: `@`, `:` and `/` break the URL.
 
+Set `BETTER_AUTH_SECRET` in `.env` to a random value of your own. This prints one:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
 ## Run the database
 
 Docker Desktop must be running.
@@ -73,6 +79,8 @@ curl "http://localhost:3000/api/v1/services?page=2&pageSize=2"
 The settings are environment variables. The start scripts load them from `.env`.
 
 - `DATABASE_URL`, required: the address of the PostgreSQL database, starting with `postgresql://`.
+- `BETTER_AUTH_SECRET`, required: at least 32 characters. It signs the session cookies, so a new value signs every user out.
+- `BETTER_AUTH_URL`, default `http://localhost:3000`: the address under which clients reach the API. See [Sign-up and sign-in](#sign-up-and-sign-in).
 - `PORT`, default `3000`: the port the API listens on.
 - `LOG_LEVEL`, default `log`: `fatal`, `error`, `warn`, `log`, `debug` or `verbose`. The API writes this level and every more serious one.
 - `NODE_ENV`, default `development`: `development`, `test` or `production`. In production every log line is one JSON object, and the API docs are not served.
@@ -110,6 +118,27 @@ Every error under `/api` is JSON in one shape:
 `errorCode` is the name a client tests. `message` is for people and may change. `details` is only there when the request failed validation, with one entry per problem. `requestId` is the id from the `X-Request-Id` header of the answer.
 
 An error without a code of its own takes the name of its status, such as `NOT_FOUND`. An unexpected failure answers 500 with `INTERNAL_SERVER_ERROR`, and the reason is only in the log of the API.
+
+### Sign-up and sign-in
+
+[Better Auth](https://better-auth.com) handles accounts and sessions. Its routes are under `/api/auth`, next to the versioned API:
+
+- `POST /api/auth/sign-up/email` takes `name`, `email` and `password` (8 to 128 characters), creates the user and signs them in.
+- `POST /api/auth/sign-in/email` takes `email` and `password`.
+- `GET /api/auth/get-session` answers the session and the user that belong to the cookie, or `null`.
+- `POST /api/auth/sign-out` deletes the session.
+
+```bash
+curl -i -H "Content-Type: application/json" -d '{"name":"Mona Test","email":"mona@example.com","password":"tooth-fairy-42"}' http://localhost:3000/api/auth/sign-up/email
+```
+
+A session is a row in the `sessions` table and lasts seven days. The client holds its token in the `better-auth.session_token` cookie, which is `HttpOnly` and signed with `BETTER_AUTH_SECRET`. A password is stored as a scrypt hash in `accounts.password`.
+
+These routes differ from the rest of the API in three points:
+
+- An error has the form of Better Auth, `{ "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }`, and a client tests `code`. Only an unexpected failure answers the 500 described in [Errors](#errors).
+- A `POST` that carries a cookie needs an `Origin` header with the origin of `BETTER_AUTH_URL`. Any other origin, or none, answers 403. A browser sends the header by itself. With curl, add `-H "Origin: http://localhost:3000"`.
+- They are not listed in the [API docs](#api-docs).
 
 ### API docs
 
