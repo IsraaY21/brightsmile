@@ -1,13 +1,18 @@
 import { envSchema } from './env.js';
 
 describe('envSchema', () => {
-  const valid = { DATABASE_URL: 'postgresql://localhost:5432/clinic' };
+  const valid = {
+    DATABASE_URL: 'postgresql://localhost:5432/clinic',
+    BETTER_AUTH_SECRET: 'test-secret-of-32-characters-or-more',
+  };
 
   it('fills in a default for every setting that has one', () => {
     expect(envSchema.parse(valid)).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
       DATABASE_URL: 'postgresql://localhost:5432/clinic',
+      BETTER_AUTH_SECRET: 'test-secret-of-32-characters-or-more',
+      BETTER_AUTH_URL: 'http://localhost:3000',
       LOG_LEVEL: 'log',
     });
   });
@@ -17,11 +22,30 @@ describe('envSchema', () => {
   });
 
   it.each([
-    ['a missing DATABASE_URL', {}, 'DATABASE_URL'],
+    [
+      'a missing DATABASE_URL',
+      { ...valid, DATABASE_URL: undefined },
+      'DATABASE_URL',
+    ],
     [
       'a DATABASE_URL for another kind of database',
-      { DATABASE_URL: 'mysql://localhost:3306/clinic' },
+      { ...valid, DATABASE_URL: 'mysql://localhost:3306/clinic' },
       'DATABASE_URL',
+    ],
+    [
+      'a missing BETTER_AUTH_SECRET',
+      { ...valid, BETTER_AUTH_SECRET: undefined },
+      'BETTER_AUTH_SECRET',
+    ],
+    [
+      'a BETTER_AUTH_SECRET shorter than 32 characters',
+      { ...valid, BETTER_AUTH_SECRET: 'too-short' },
+      'BETTER_AUTH_SECRET',
+    ],
+    [
+      'a BETTER_AUTH_URL that is no web address',
+      { ...valid, BETTER_AUTH_URL: 'localhost:3000' },
+      'BETTER_AUTH_URL',
     ],
     ['a port that is not a number', { ...valid, PORT: 'abc' }, 'PORT'],
     ['a port that is empty', { ...valid, PORT: '' }, 'PORT'],
