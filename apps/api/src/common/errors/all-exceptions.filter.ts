@@ -7,6 +7,7 @@ import {
 import type { Response } from 'express';
 import { currentRequestId } from '../request-context/request-context.js';
 import { toErrorBody } from './error-response.js';
+import { toLoggableError } from './loggable-error.js';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -15,7 +16,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const body = toErrorBody(exception);
     if (body.statusCode >= 500) {
-      this.logger.error(exception);
+      const { message, stack } = toLoggableError(exception);
+      this.logger.error(message, stack);
     }
     host
       .switchToHttp()
