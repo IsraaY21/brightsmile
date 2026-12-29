@@ -6,18 +6,24 @@ import {
   type Database,
   DatabaseModule,
 } from '../db/database.module.js';
+import { MailModule } from '../mail/mail.module.js';
+import { Mailer } from '../mail/mailer.js';
 import { type Auth, createAuth } from './auth.js';
 
 export const AUTH = Symbol('AUTH');
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [DatabaseModule, MailModule],
   providers: [
     {
       provide: AUTH,
-      inject: [DATABASE, ConfigService],
-      useFactory: (db: Database, config: ConfigService<Env, true>): Auth =>
-        createAuth(db, {
+      inject: [DATABASE, Mailer, ConfigService],
+      useFactory: (
+        db: Database,
+        mailer: Mailer,
+        config: ConfigService<Env, true>,
+      ): Auth =>
+        createAuth(db, mailer, {
           baseURL: config.get('BETTER_AUTH_URL', { infer: true }),
           secret: config.get('BETTER_AUTH_SECRET', { infer: true }),
         }),

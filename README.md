@@ -33,7 +33,7 @@ Set `BETTER_AUTH_SECRET` in `.env` to a random value of your own. This prints on
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-## Run the database
+## Run the database and the mail server
 
 Docker Desktop must be running.
 
@@ -43,13 +43,15 @@ pnpm --filter api db:migrate
 pnpm --filter api db:seed
 ```
 
-This starts PostgreSQL, applies the migrations and seeds five services. To check the seed:
+This starts PostgreSQL and [Mailpit](https://mailpit.axllent.org), applies the migrations and seeds five services. Mailpit is the SMTP server for development: it keeps every email that the API sends, delivers none, and shows them at `http://localhost:8025`.
+
+To check the seed:
 
 ```bash
 docker compose exec -T postgres psql -U brightsmile -d brightsmile -c "SELECT name, price_cents FROM services ORDER BY name;"
 ```
 
-Stop the database with `docker compose stop`. The data stays.
+Stop both with `docker compose stop`. The data and the emails stay. `docker compose down` removes the emails, and with `-v` also the database.
 
 ## Run the API
 
@@ -81,6 +83,8 @@ The settings are environment variables. The start scripts load them from `.env`.
 - `DATABASE_URL`, required: the address of the PostgreSQL database, starting with `postgresql://`.
 - `BETTER_AUTH_SECRET`, required: at least 32 characters. It signs the session cookies, so a new value signs every user out.
 - `BETTER_AUTH_URL`, default `http://localhost:3000`: the address under which clients reach the API. See [Sign-up and sign-in](#sign-up-and-sign-in).
+- `SMTP_URL`, required: the SMTP server that sends the emails, starting with `smtp://` or `smtps://`. For Mailpit it is `smtp://localhost:1025`.
+- `MAIL_FROM`, default `BrightSmile <no-reply@brightsmile.example>`: the sender of every email.
 - `PORT`, default `3000`: the port the API listens on.
 - `LOG_LEVEL`, default `log`: `fatal`, `error`, `warn`, `log`, `debug` or `verbose`. The API writes this level and every more serious one.
 - `NODE_ENV`, default `development`: `development`, `test` or `production`. In production every log line is one JSON object, and the API docs are not served.
@@ -123,14 +127,20 @@ An error without a code of its own takes the name of its status, such as `NOT_FO
 
 [Better Auth](https://better-auth.com) handles accounts and sessions. Its routes are under `/api/auth`, next to the versioned API:
 
-- `POST /api/auth/sign-up/email` takes `name`, `email` and `password` (8 to 128 characters), creates the user and signs them in.
-- `POST /api/auth/sign-in/email` takes `email` and `password`.
+- `POST /api/auth/sign-up/email` takes `name`, `email` and `password` (8 to 128 characters), creates the user and sends an email with a verification link. It opens no session.
+- `GET /api/auth/verify-email?token=...` is that link. It marks the address as verified. The token is signed and works for 60 minutes.
+- `POST /api/auth/send-verification-email` takes `email` and sends a new link.
+- `POST /api/auth/sign-in/email` takes `email` and `password`. Until the address is verified it answers 403 with `EMAIL_NOT_VERIFIED` and sends a new link.
 - `GET /api/auth/get-session` answers the session and the user that belong to the cookie, or `null`.
 - `POST /api/auth/sign-out` deletes the session.
 
 ```bash
 curl -i -H "Content-Type: application/json" -d '{"name":"Mona Test","email":"mona@example.com","password":"tooth-fairy-42"}' http://localhost:3000/api/auth/sign-up/email
 ```
+
+The email is in Mailpit at `http://localhost:8025`. Open its link, then sign in.
+
+Sign-up answers an address that has an account like a new one, and `send-verification-email` answers every address the same way, so neither tells who has an account. The owner of a known address gets an email that says so. An email is sent after the answer. When that fails, the log has `Could not send an email` with the code of the error, and the next sign-in sends a new link.
 
 A session is a row in the `sessions` table and lasts seven days. The client holds its token in the `better-auth.session_token` cookie, which is `HttpOnly` and signed with `BETTER_AUTH_SECRET`. A password is stored as a scrypt hash in `accounts.password`.
 
@@ -206,7 +216,7 @@ pnpm --filter api test:e2e
 pnpm --filter web test
 ```
 
-The e2e tests need the running database. They use a database of their own, `brightsmile_test`, on the same server. The first run creates it, and every run applies the migrations to it. The development data is not touched.
+The e2e tests need the running database and Mailpit. They use a database of their own, `brightsmile_test`, on the same server. The first run creates it, and every run applies the migrations to it. The development data is not touched. They send to Mailpit at `smtp://localhost:1025`, whatever `SMTP_URL` is, and each run leaves one test email there.
 
 ## Run all checks
 
@@ -214,7 +224,7 @@ The e2e tests need the running database. They use a database of their own, `brig
 pnpm check
 ```
 
-This runs the `check` script of every project side by side. For the API it runs the linter, the type check, the unit tests and the e2e tests. For the web app it runs the linter, the type check, the unit tests and a production build. For the API client it checks that the generated types match `apps/api/openapi.json`, and runs the type check. Each project stops at its first failure. The API part needs the running database.
+This runs the `check` script of every project side by side. For the API it runs the linter, the type check, the unit tests and the e2e tests. For the web app it runs the linter, the type check, the unit tests and a production build. For the API client it checks that the generated types match `apps/api/openapi.json`, and runs the type check. Each project stops at its first failure. The API part needs the running database and Mailpit.
 
 To check one project:
 
@@ -224,4 +234,4 @@ pnpm --filter web check
 pnpm --filter @brightsmile/api-client check
 ```
 
-GitHub Actions runs all three on every pull request and on every push to `main`, as the jobs `api`, `web` and `api-client`. The `api` job starts PostgreSQL from `compose.yaml`, and the other two need no database. The workflow is `.github/workflows/ci.yml`.
+GitHub Actions runs all three on every pull request and on every push to `main`, as the jobs `api`, `web` and `api-client`. The `api` job starts PostgreSQL and Mailpit from `compose.yaml`, and the other two need neither. The workflow is `.github/workflows/ci.yml`.
