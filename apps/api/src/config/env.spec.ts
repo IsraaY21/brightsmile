@@ -4,6 +4,7 @@ describe('envSchema', () => {
   const valid = {
     DATABASE_URL: 'postgresql://localhost:5432/clinic',
     BETTER_AUTH_SECRET: 'test-secret-of-32-characters-or-more',
+    SMTP_URL: 'smtp://localhost:1025',
   };
 
   it('fills in a default for every setting that has one', () => {
@@ -13,6 +14,8 @@ describe('envSchema', () => {
       DATABASE_URL: 'postgresql://localhost:5432/clinic',
       BETTER_AUTH_SECRET: 'test-secret-of-32-characters-or-more',
       BETTER_AUTH_URL: 'http://localhost:3000',
+      SMTP_URL: 'smtp://localhost:1025',
+      MAIL_FROM: 'BrightSmile <no-reply@brightsmile.example>',
       LOG_LEVEL: 'log',
     });
   });
@@ -47,6 +50,13 @@ describe('envSchema', () => {
       { ...valid, BETTER_AUTH_URL: 'localhost:3000' },
       'BETTER_AUTH_URL',
     ],
+    ['a missing SMTP_URL', { ...valid, SMTP_URL: undefined }, 'SMTP_URL'],
+    [
+      'an SMTP_URL that is no SMTP address',
+      { ...valid, SMTP_URL: 'http://localhost:8025' },
+      'SMTP_URL',
+    ],
+    ['an empty MAIL_FROM', { ...valid, MAIL_FROM: '' }, 'MAIL_FROM'],
     ['a port that is not a number', { ...valid, PORT: 'abc' }, 'PORT'],
     ['a port that is empty', { ...valid, PORT: '' }, 'PORT'],
     ['a port above 65535', { ...valid, PORT: '70000' }, 'PORT'],
