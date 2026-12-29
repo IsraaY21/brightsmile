@@ -10,6 +10,11 @@ export const envSchema = z.object({
   BETTER_AUTH_URL: z
     .url({ protocol: /^https?$/ })
     .default('http://localhost:3000'),
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  MAIL_FROM: z
+    .string()
+    .min(1)
+    .default('BrightSmile <no-reply@brightsmile.example>'),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'log', 'debug', 'verbose'])
     .default('log'),
